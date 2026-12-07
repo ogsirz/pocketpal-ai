@@ -89,13 +89,14 @@ describe('PACT vocabulary audit', () => {
       resetRegisteredFlag();
     });
 
-    it('registers render_html, calculate, datetime, web_search, read_url', () => {
+    it('registers render_html, calculate, datetime, web_search, read_url, topic_train', () => {
       registerDefaultTalents();
       expect(talentRegistry.has('render_html')).toBe(true);
       expect(talentRegistry.has('calculate')).toBe(true);
       expect(talentRegistry.has('datetime')).toBe(true);
       expect(talentRegistry.has('web_search')).toBe(true);
       expect(talentRegistry.has('read_url')).toBe(true);
+      expect(talentRegistry.has('topic_train')).toBe(true);
     });
 
     it('engines retrieved by name are executable', async () => {
@@ -126,13 +127,14 @@ describe('PACT vocabulary audit', () => {
 
     it('returns ToolDefinition array for all registered engines', () => {
       const schemas = deriveToolSchemas();
-      expect(schemas).toHaveLength(5);
+      expect(schemas).toHaveLength(6);
       const names = schemas.map(s => s.function.name);
       expect(names).toContain('render_html');
       expect(names).toContain('calculate');
       expect(names).toContain('datetime');
       expect(names).toContain('web_search');
       expect(names).toContain('read_url');
+      expect(names).toContain('topic_train');
     });
 
     it('works without prior registerDefaultTalents call', () => {
@@ -140,7 +142,7 @@ describe('PACT vocabulary audit', () => {
       // registerDefaultTalents internally.
       expect(talentRegistry.has('render_html')).toBe(false);
       const schemas = deriveToolSchemas();
-      expect(schemas).toHaveLength(5);
+      expect(schemas).toHaveLength(6);
       expect(talentRegistry.has('render_html')).toBe(true);
     });
   });

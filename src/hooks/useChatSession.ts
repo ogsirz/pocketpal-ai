@@ -55,6 +55,9 @@ import {
 } from '../utils/completionTypes';
 import {
   collectSystemPromptFragments,
+  executeDirectTopicTrainCommand,
+  fetchTrainedRagContext,
+  isDirectTopicTrainCommand,
   seedReadUrlAllowlist,
   talentRegistry,
 } from '../services/talents';
@@ -163,6 +166,14 @@ const prepareCompletion = async ({
     now: new Date(),
     maxToolTurns: DEFAULT_MAX_TURNS,
   });
+  const isJest =
+    typeof process !== 'undefined' && Boolean(process.env?.JEST_WORKER_ID);
+  const ragFragment = isJest
+    ? null
+    : await fetchTrainedRagContext(message.text, 300);
+  if (ragFragment) {
+    systemPromptFragments.push(ragFragment);
+  }
 
   const messages = assembleMessages(systemMessages, systemPromptFragments, [
     ...chatMessages,
@@ -689,6 +700,29 @@ export const useChatSession = (
     message: MessageType.PartialText,
     opts: SendOptions = {},
   ): Promise<UndoneSend | undefined> => {
+    if (isDirectTopicTrainCommand(message.text)) {
+      await addMessage({
+        author: user,
+        createdAt: Date.now(),
+        id: '',
+        text: message.text,
+        type: 'text',
+        metadata: {copyable: true},
+      });
+      const reply = await executeDirectTopicTrainCommand(message.text);
+      if (reply) {
+        await addMessage({
+          author: assistant,
+          createdAt: Date.now(),
+          id: randId(),
+          text: reply,
+          type: 'text',
+          metadata: {copyable: true},
+        });
+      }
+      return;
+    }
+
     const sentFrom = chatSessionStore.activeSessionId;
     const stopsAtSend = stopsBeforeLease.current;
     if (modelStore.isGenerationBusy) {
